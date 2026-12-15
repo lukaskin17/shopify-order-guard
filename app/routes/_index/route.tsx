@@ -21,11 +21,12 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
+        <span className={styles.badge}>Native Checkout Functions</span>
         <h1 className={styles.heading}>OrderGuard: MOQ &amp; Cart Rules</h1>
         <p className={styles.text}>
-          Native Shopify Functions to enforce minimum order quantities,
-          case-pack multiples, subtotal limits, P.O. Box blocking, and dynamic
-          shipping rules — zero theme edits required.
+          Enforce minimum order quantities, case-pack multiples, subtotal
+          limits, P.O. Box blocking, and dynamic shipping rules directly in
+          Shopify Checkout — zero theme edits required.
         </p>
         {showForm && (
           <Form className={styles.form} method="post" action="/auth/login">
@@ -37,7 +38,9 @@ export default function App() {
                 name="shop"
                 placeholder="my-store.myshopify.com"
               />
-              <span>e.g: my-shop-domain.myshopify.com</span>
+              <span className={styles.hint}>
+                e.g. my-shop-domain.myshopify.com
+              </span>
             </label>
             <button className={styles.button} type="submit">
               Open in Shopify Admin
@@ -46,18 +49,25 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
-            <strong>MOQ &amp; Case-Pack Multiples</strong>. Require minimum
-            order values, product MOQs, or multiples of 6/12/24 across variants.
+            <strong>MOQ &amp; Case-Pack Multiples</strong>
+            Require minimum or maximum order values, per-product MOQs, or
+            case-pack multiples (6, 12, 24) summed across variants.
           </li>
           <li>
-            <strong>P.O. Box &amp; ZIP Protection</strong>. Block P.O. Boxes,
-            APO/FPO addresses, and restricted postal prefixes before checkout.
+            <strong>P.O. Box &amp; ZIP Protection</strong>
+            Block P.O. Boxes, APO/FPO/DPO addresses, and restricted postal
+            prefixes before payment.
           </li>
           <li>
-            <strong>Dynamic Shipping Rules</strong>. Hide or rename checkout
-            delivery options by subtotal, quantity, ZIP prefix, or country.
+            <strong>Dynamic Shipping Rules</strong>
+            Hide or rename checkout delivery options by subtotal, quantity,
+            destination country, ZIP prefix, or P.O. Box.
           </li>
         </ul>
+        <div className={styles.footer}>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="mailto:lucas.amadei@gmail.com">Support: lucas.amadei@gmail.com</a>
+        </div>
       </div>
     </div>
   );
