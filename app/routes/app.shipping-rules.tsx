@@ -11,9 +11,15 @@ import { authenticate } from "../shopify.server";
 import {
   getDeliveryState,
   getShopSummary,
+  getValidationState,
   saveDeliveryConfig,
 } from "../services/shopify-functions.server";
-import type { DeliveryConfig, ShippingRule } from "../types/rules";
+import {
+  countActiveDeliveryRules,
+  countActiveValidationRules,
+  type DeliveryConfig,
+  type ShippingRule,
+} from "../types/rules";
 import {
   checkboxRowStyle,
   fieldGroupStyle,
@@ -37,21 +43,54 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const raw = formData.get("config");
   if (typeof raw !== "string") {
-    return { ok: false, errors: ["Invalid delivery rule payload."] };
+    return {
+      ok: false,
+      errors: ["Invalid delivery rule payload."],
+      requiresUpgrade: false,
+    };
   }
 
   let parsed: DeliveryConfig;
   try {
     parsed = JSON.parse(raw) as DeliveryConfig;
   } catch {
-    return { ok: false, errors: ["Could not parse configuration JSON."] };
+    return {
+      ok: false,
+      errors: ["Could not parse configuration JSON."],
+      requiresUpgrade: false,
+    };
+  }
+
+  // Enforce Free plan limit: 1 active rule total across Cart & Shipping
+  const [shop, validationState] = await Promise.all([
+    getShopSummary(admin),
+    getValidationState(admin),
+  ]);
+  const newDeliveryCount = parsed.enabled ? countActiveDeliveryRules(parsed) : 0;
+  const existingCartCount = validationState.enabled
+    ? countActiveValidationRules(validationState.config)
+    : 0;
+
+  if (shop.planName === "Free" && newDeliveryCount + existingCartCount > 1) {
+    return {
+      ok: false,
+      requiresUpgrade: true,
+      errors: [
+        "Your Free plan includes 1 active rule across Cart and Shipping. Upgrade to Pro ($12.99/mo, 7-day free trial) for unlimited shipping and checkout rules.",
+      ],
+    };
   }
 
   const result = await saveDeliveryConfig(admin, parsed);
   if (result.errors.length > 0) {
-    return { ok: false, errors: result.errors };
+    return { ok: false, errors: result.errors, requiresUpgrade: false };
   }
-  return { ok: true, errors: [], customizationId: result.customizationId };
+  return {
+    ok: true,
+    errors: [],
+    requiresUpgrade: false,
+    customizationId: result.customizationId,
+  };
 };
 
 function parseNullableNumber(value: string): number | null {
@@ -194,12 +233,26 @@ export default function ShippingRulesPage() {
       </s-button>
 
       {fetcher.data && !fetcher.data.ok && fetcher.data.errors.length > 0 && (
-        <s-banner tone="critical" heading="Could not save shipping rules">
+        <s-banner
+          tone={fetcher.data.requiresUpgrade ? "warning" : "critical"}
+          heading={
+            fetcher.data.requiresUpgrade
+              ? "Upgrade required for multiple rules"
+              : "Could not save shipping rules"
+          }
+        >
           <s-unordered-list>
             {fetcher.data.errors.map((err, i) => (
               <s-list-item key={i}>{err}</s-list-item>
             ))}
           </s-unordered-list>
+          {fetcher.data.requiresUpgrade && (
+            <div style={{ marginTop: "8px" }}>
+              <s-button href="/app/billing">
+                Upgrade to Pro ($12.99/mo)
+              </s-button>
+            </div>
+          )}
         </s-banner>
       )}
 

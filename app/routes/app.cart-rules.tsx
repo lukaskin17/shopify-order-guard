@@ -9,12 +9,15 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import {
+  getDeliveryState,
   getShopSummary,
   getStoreProducts,
   getValidationState,
   saveValidationConfig,
 } from "../services/shopify-functions.server";
 import {
+  countActiveDeliveryRules,
+  countActiveValidationRules,
   DEFAULT_VALIDATION_MESSAGES,
   type ProductRule,
   type ValidationConfig,
@@ -44,21 +47,50 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const formData = await request.formData();
   const raw = formData.get("config");
   if (typeof raw !== "string") {
-    return { ok: false, errors: ["Invalid rule payload."] };
+    return { ok: false, errors: ["Invalid rule payload."], requiresUpgrade: false };
   }
 
   let parsed: ValidationConfig;
   try {
     parsed = JSON.parse(raw) as ValidationConfig;
   } catch {
-    return { ok: false, errors: ["Could not parse configuration JSON."] };
+    return {
+      ok: false,
+      errors: ["Could not parse configuration JSON."],
+      requiresUpgrade: false,
+    };
+  }
+
+  // Enforce Free plan limit: 1 active rule total across Cart & Shipping
+  const [shop, deliveryState] = await Promise.all([
+    getShopSummary(admin),
+    getDeliveryState(admin),
+  ]);
+  const newCartCount = parsed.enabled ? countActiveValidationRules(parsed) : 0;
+  const existingDeliveryCount = deliveryState.enabled
+    ? countActiveDeliveryRules(deliveryState.config)
+    : 0;
+
+  if (shop.planName === "Free" && newCartCount + existingDeliveryCount > 1) {
+    return {
+      ok: false,
+      requiresUpgrade: true,
+      errors: [
+        "Your Free plan includes 1 active rule across Cart and Shipping. Upgrade to Pro ($12.99/mo, 7-day free trial) for unlimited MOQ, case-pack, PO Box, and shipping rules.",
+      ],
+    };
   }
 
   const result = await saveValidationConfig(admin, parsed);
   if (result.errors.length > 0) {
-    return { ok: false, errors: result.errors };
+    return { ok: false, errors: result.errors, requiresUpgrade: false };
   }
-  return { ok: true, errors: [], validationId: result.validationId };
+  return {
+    ok: true,
+    errors: [],
+    requiresUpgrade: false,
+    validationId: result.validationId,
+  };
 };
 
 function parseNullableNumber(value: string): number | null {
@@ -188,12 +220,26 @@ export default function CartRulesPage() {
       </s-button>
 
       {fetcher.data && !fetcher.data.ok && fetcher.data.errors.length > 0 && (
-        <s-banner tone="critical" heading="Could not save validation rules">
+        <s-banner
+          tone={fetcher.data.requiresUpgrade ? "warning" : "critical"}
+          heading={
+            fetcher.data.requiresUpgrade
+              ? "Upgrade required for multiple rules"
+              : "Could not save validation rules"
+          }
+        >
           <s-unordered-list>
             {fetcher.data.errors.map((err, i) => (
               <s-list-item key={i}>{err}</s-list-item>
             ))}
           </s-unordered-list>
+          {fetcher.data.requiresUpgrade && (
+            <div style={{ marginTop: "8px" }}>
+              <s-button href="/app/billing">
+                Upgrade to Pro ($12.99/mo)
+              </s-button>
+            </div>
+          )}
         </s-banner>
       )}
 
