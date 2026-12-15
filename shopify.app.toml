@@ -3,7 +3,7 @@
 client_id = "58bd95c1362640768b393834a90b9b8e"
 name = "OrderGuard: MOQ & Cart Rules"
 handle = "order-guard-moq-checkout-rules"
-application_url = "https://example.com"
+application_url = "https://shopify-order-guard-i5rt.onrender.com"
 embedded = true
 
 [build]
@@ -16,9 +16,9 @@ scopes = "read_delivery_customizations,read_products,read_validations,write_deli
 
 [auth]
 redirect_urls = [
-  "https://example.com/auth/callback",
-  "https://example.com/auth/shopify/callback",
-  "https://example.com/api/auth/callback"
+  "https://shopify-order-guard-i5rt.onrender.com/auth/callback",
+  "https://shopify-order-guard-i5rt.onrender.com/auth/shopify/callback",
+  "https://shopify-order-guard-i5rt.onrender.com/api/auth/callback"
 ]
 
 [webhooks]
