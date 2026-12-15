@@ -1,0 +1,4 @@
+{
+  "name": "OrderGuard: Cart & Checkout Rules",
+  "description": "Enforce order subtotal limits, product MOQ, case-pack multiples, PO Box blocking, and ZIP prefix rules at checkout."
+}

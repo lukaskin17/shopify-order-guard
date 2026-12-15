@@ -1,0 +1,4 @@
+{
+  "name": "OrderGuard: Shipping & Delivery Rules",
+  "description": "Dynamically hide or rename shipping methods at checkout by ZIP prefix, country, PO Box, subtotal, or cart quantity."
+}

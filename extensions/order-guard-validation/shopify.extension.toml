@@ -1,0 +1,21 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "t:name"
+handle = "order-guard-validation"
+uid = "d91d1694-69a1-68e7-1b7d-c55026ae147c61b599ad"
+type = "function"
+description = "t:description"
+
+  [[extensions.targeting]]
+  target = "cart.validations.generate.run"
+  input_query = "src/cart_validations_generate_run.graphql"
+  export = "cart-validations-generate-run"
+
+  [extensions.build]
+  command = ""
+  path = "dist/function.wasm"
+
+  [extensions.ui.paths]
+  create = "/app/cart-rules"
+  details = "/app/cart-rules"

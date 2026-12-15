@@ -1,0 +1,33 @@
+query CartDeliveryOptionsTransformRunInput {
+  cart {
+    cost {
+      subtotalAmount {
+        amount
+      }
+    }
+    lines {
+      quantity
+    }
+    deliveryGroups {
+      deliveryAddress {
+        address1
+        address2
+        zip
+        countryCode
+        provinceCode
+      }
+      deliveryOptions {
+        handle
+        title
+        cost {
+          amount
+        }
+      }
+    }
+  }
+  deliveryCustomization {
+    metafield(namespace: "$app:order-guard", key: "config") {
+      jsonValue
+    }
+  }
+}

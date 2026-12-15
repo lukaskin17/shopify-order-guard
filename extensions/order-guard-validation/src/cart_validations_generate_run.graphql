@@ -1,0 +1,39 @@
+query CartValidationsGenerateRunInput {
+  buyerJourney {
+    step
+  }
+  cart {
+    cost {
+      subtotalAmount {
+        amount
+        currencyCode
+      }
+    }
+    lines {
+      quantity
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          id
+          product {
+            id
+            title
+          }
+        }
+      }
+    }
+    deliveryGroups {
+      deliveryAddress {
+        address1
+        address2
+        zip
+        countryCode
+      }
+    }
+  }
+  validation {
+    metafield(namespace: "$app:order-guard", key: "config") {
+      jsonValue
+    }
+  }
+}
